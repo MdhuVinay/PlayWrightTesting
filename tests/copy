@@ -1,0 +1,179 @@
+PLAYWRIGHT VISUAL TESTING - SCREENSHOTS & VISUAL COMPARISON (ULTIMATE NOTES - 2025)
+
+1. CORE CAPABILITIES (BUILT-IN)
+
+Playwright provides native support for:
+- page.screenshot() → manual capture (viewport, full page, element)
+- locator.screenshot() → element only
+- expect(page/locator).toHaveScreenshot() → automated visual regression testing
+
+2. BASIC SCREENSHOT EXAMPLES
+
+// Viewport screenshot
+await page.screenshot({ path: 'screenshots/login.png' });
+
+// Full page screenshot (auto-scrolls)
+await page.screenshot({ path: 'full-page.png', fullPage: true });
+
+// Element screenshot
+await page.locator('#submit-button').screenshot({ path: 'button.png' });
+
+// With masking (hide dynamic parts like time/avatar)
+await page.screenshot({
+  path: 'dashboard.png',
+  mask: [page.locator('.current-time'), page.locator('.user-avatar')],
+});
+
+3. AUTOMATED VISUAL REGRESSION (MOST POWERFUL & RECOMMENDED)
+
+test('Login page looks correct', async ({ page }) => {
+  await page.goto('https://rahulshettyacademy.com/client');
+
+  // First run: creates baseline
+  // Future runs: compares automatically
+  await expect(page).toHaveScreenshot('login-page.png');
+
+  // With options
+  await expect(page).toHaveScreenshot('dashboard.png', {
+    fullPage: true,
+    mask: [page.locator('.dynamic-banner')],
+    maxDiffPixelRatio: 0.01, // 1% difference allowed
+  });
+});
+
+ELEMENT VISUAL TEST
+
+test('Button visual regression', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.locator('#submit-btn')).toHaveScreenshot('submit-button.png');
+});
+
+FULL PAGE WITH MASKING (REAL-WORLD)
+
+test('Dashboard visual check', async ({ page }) => {
+  await page.goto('/dashboard');
+
+  // Mask dynamic elements (time, user name, notifications)
+  await expect(page).toHaveScreenshot('dashboard-full.png', {
+    fullPage: true,
+    mask: [
+      page.locator('.current-time'),
+      page.locator('.user-greeting'),
+      page.locator('.notification-badge'),
+    ],
+  });
+});
+
+4. CONFIGURATION (playwright.config.ts)
+
+export default defineConfig({
+  use: {
+    screenshot: 'only-on-failure', // or 'on' for all, 'off'
+    viewport: { width: 1280, height: 720 }, // CRITICAL: fixed viewport
+  },
+
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixels: 100,         // Allow small differences
+      threshold: 0.2,             // Pixel difference tolerance
+      animations: 'disabled',     // Disable CSS animations
+      scale: 'css',               // Handle device pixel ratio
+    },
+  },
+});
+
+5. BASELINE STORAGE & NAMING
+
+- Baselines stored automatically per browser + OS
+- Location: test-results/ or __screenshots__ folder
+- Separate baselines for chromium/firefox/webkit and Linux/Mac/Windows
+- Prevents false positives due to rendering differences
+
+6. REPORT & ARTIFACTS
+
+On failure:
+- Baseline image
+- Actual image
+- Diff image (highlighted differences)
+All shown in HTML report automatically
+
+npx playwright test --reporter=html
+npx playwright show-report
+
+7. CI PITFALLS & ENVIRONMENT ISSUES
+
+- Font rendering, anti-aliasing, sub-pixel differences vary across OS
+- Headless Linux ≠ local Mac/Windows → common CI failures
+- Solution: Run visual tests on fixed CI image (same OS/browser)
+
+8. VIEWPORT CONSISTENCY
+
+- Always define fixed viewport in config
+- Responsive changes break visual comparison
+
+9. RETRY BEHAVIOR
+
+- Retries do not update baselines
+- Visual failures usually indicate real change or environment mismatch
+
+10. CONDITIONAL EXECUTION
+
+- Visual tests expensive & environment-sensitive
+- Run only nightly / on main / behind flag/project
+- Avoid on every PR
+
+11. WHAT VISUAL TESTING DOES NOT REPLACE
+
+- Functional assertions
+- Text/content validation
+- Accessibility testing
+- API checks
+Visual testing complements — never replaces — these
+
+12. TRACE INTEGRATION
+
+- Visual diff + Playwright trace = fastest debugging
+- Trace viewer shows before/after screenshots + network + console
+
+13. toHaveScreenshot() OPTIONS
+
+await expect(locator/page).toHaveScreenshot(name, {
+  fullPage: true/false,
+  clip: { x, y, width, height },
+  mask: [locator1, locator2],
+  maskColor: '#FF0000',
+  maxDiffPixels: 50,
+  maxDiffPixelRatio: 0.01,
+  threshold: 0.2,
+  animations: 'disabled',
+  scale: 'css' | 'device',
+});
+
+14. BEST PRACTICES
+
+- Use toHaveScreenshot() — not manual screenshot + pixelmatch
+- Mask dynamic content (time, dates, avatars, ads)
+- Use reasonable threshold (not 0)
+- Run on consistent environment
+- Update baselines intentionally: npx playwright test -u
+
+15. WHEN TO USE / NOT USE
+
+Good for:
+- Landing pages
+- Dashboards
+- Forms
+- Critical UI flows
+- Design regression
+
+Not good for:
+- Text-heavy data tables (use API/data assertions)
+- Highly dynamic content
+
+16. INTERVIEW ONE-LINER
+
+"Playwright provides native visual testing with expect().toHaveScreenshot(), which automatically captures, compares against baselines, and generates diff images — with built-in masking for dynamic content and configurable thresholds, making it ideal for catching unintended UI regressions."
+
+This is the modern, recommended way to do visual testing in Playwright (no Applitools, Percy, etc. needed for most cases).
+
+ONE SINGLE BLOCK — COPY ONCE AND DONE.
